@@ -1,4 +1,4 @@
-name: Build V13 APK
+name: Build APK
 
 on:
   push:
@@ -73,43 +73,10 @@ jobs:
             exit 1
           fi
 
+      # 产物只留在 Actions 制品里，不再往仓库推送 apk / ci-logs 孤儿分支：
+      # 仓库只保留 main 一个分支；需要固定版本时由维护者手动发 Release 附件。
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VioletBox-V13-apk
+          name: VioletBox-expanded-apk
           path: apk-out/*.apk
-
-      # 沙盒拿不到 Actions 日志（下载地址被网络策略拦住），失败时把日志提交到 ci-logs 分支便于排查。
-      - name: Failure diagnostics
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p ci-logs
-          cat build-debug.log build-release.log 2>/dev/null | tail -n 300 > ci-logs/build-log.txt || true
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git checkout -B ci-logs
-          git add -f ci-logs || true
-          git commit -m "CI 失败诊断日志 $(date -u +%Y%m%dT%H%M%SZ)" || true
-          git push -f origin ci-logs || true
-
-      # Release 附件与 Actions 制品的下载地址都会被网络策略拦住，
-      # 因此把 APK 直接提交进仓库的 apk 孤儿分支（只放成品），之后用 contents API 原样读回。
-      # 不发 Release —— V12 官方 Release 已经在仓库里，不覆盖。
-      - name: Push APKs to apk branch
-        if: success()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan apk
-          git rm -rf . --quiet || true
-          mkdir -p apk
-          cp apk-out/*.apk apk/ || true
-          ls -lh apk
-          git add -f apk
-          git commit -m "VioletBox V13 APK $(date -u +%Y%m%dT%H%M%SZ)" || exit 1
-          git push -f origin apk
