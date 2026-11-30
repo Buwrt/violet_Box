@@ -15,8 +15,12 @@
 local.properties
 .gradle-local/
 /jadx.zip
-/tools/
+/tools/*
+!/tools/expand_catalog.py
+!/tools/expand_report.json
 .kotlin/
+/patches/
+/VioletBox-expanded-debug.apk
 
 # IDEA / 本地构建缓存
 .idea/
